@@ -1,0 +1,203 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Company Wage Increase Calculator</title>
+  <style>
+    * { box-sizing: border-box; font-family: Arial, Helvetica, sans-serif; }
+
+    body {
+      margin: 0;
+      background: #f4f6f9;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      min-height: 100vh;
+    }
+
+    .container {
+      background: #ffffff;
+      padding: 30px;
+      border-radius: 16px;
+      box-shadow: 0 10px 25px rgba(0, 0, 0, 0.08);
+      width: 100%;
+      max-width: 650px;
+    }
+
+    h1 { text-align: center; margin-bottom: 20px; color: #1f2937; }
+
+    label { display: block; margin-top: 15px; font-weight: bold; color: #374151; }
+
+    input, select {
+      width: 100%; padding: 10px; margin-top: 6px;
+      border-radius: 8px; border: 1px solid #d1d5db; font-size: 14px;
+    }
+
+    button {
+      margin-top: 15px; width: 100%; padding: 12px; border: none;
+      border-radius: 10px; background: #16a34a; color: white;
+      font-size: 16px; cursor: pointer; transition: background 0.3s ease;
+    }
+
+    button:hover { background: #166534; }
+
+    .secondary { background: #2563eb; }
+    .secondary:hover { background: #1e40af; }
+
+    .excel { background: #15803d; }
+    .excel:hover { background: #14532d; }
+
+    .result {
+      margin-top: 20px; padding: 15px; background: #ecfdf5;
+      border: 1px solid #10b981; border-radius: 10px; display: none;
+    }
+
+    table {
+      width: 100%; margin-top: 20px; border-collapse: collapse; display: none;
+    }
+
+    th, td {
+      border: 1px solid #e5e7eb; padding: 8px; text-align: left; font-size: 13px;
+    }
+
+    th { background: #f9fafb; }
+
+    .email-box {
+      margin-top: 20px; padding: 15px; border: 1px solid #e5e7eb; border-radius: 10px; display: none;
+      background: #f9fafb;
+    }
+
+    .footer { margin-top: 15px; font-size: 12px; text-align: center; color: #6b7280; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>Employee Wage Increase Calculator</h1>
+
+    <label>Employee Name</label>
+    <input type="text" id="name" />
+
+    <label>Current Salary (ZAR)</label>
+    <input type="number" id="salary" />
+
+    <label>Performance Rating</label>
+    <select id="performance">
+      <option value="1">Needs Improvement (0%)</option>
+      <option value="2">Meets Expectations (4%)</option>
+      <option value="3">Exceeds Expectations (7%)</option>
+      <option value="4">Outstanding (10%)</option>
+    </select>
+
+    <label>Years of Service</label>
+    <input type="number" id="years" />
+
+    <button onclick="calculateIncrease()">Calculate New Salary</button>
+    <button class="secondary" onclick="saveToExcel()">Add Entry</button>
+
+    <div class="result" id="result"><strong id="output"></strong></div>
+
+    <table id="dataTable">
+      <thead>
+        <tr>
+          <th>Name</th><th>Old Salary</th><th>Increase</th><th>New Salary</th>
+        </tr>
+      </thead>
+      <tbody></tbody>
+    </table>
+
+    <button class="excel" onclick="showEmailForm()" style="display:none" id="extractBtn">📊 Extract & Email Excel</button>
+
+    <div class="email-box" id="emailBox">
+      <label>Your Name</label>
+      <input type="text" id="senderName" />
+
+      <label>Your Email</label>
+      <input type="email" id="senderEmail" />
+
+      <button class="excel" onclick="sendEmailWithCSV()">Send Excel</button>
+    </div>
+
+    <div class="footer">Internal HR wage adjustment tracker</div>
+  </div>
+
+  <script>
+    let records = [];
+
+    function calculateIncrease() {
+      const name = document.getElementById("name").value.trim();
+      const salary = parseFloat(document.getElementById("salary").value);
+      const performance = parseInt(document.getElementById("performance").value);
+      const years = parseInt(document.getElementById("years").value);
+
+      if (!name || isNaN(salary) || isNaN(years)) {
+        alert("Fill all fields correctly");
+        return;
+      }
+
+      let perf = [0, 0, 0.04, 0.07, 0.10][performance] || 0;
+      let loyalty = years >= 10 ? 0.04 : years >= 5 ? 0.02 : 0;
+
+      const increase = salary * (perf + loyalty);
+      const newSalary = salary + increase;
+
+      window.latestRecord = { name, salary, increase, newSalary };
+
+      document.getElementById("output").innerText =
+        `${name}: New Salary R ${newSalary.toFixed(2)} (Increase R ${increase.toFixed(2)})`;
+
+      document.getElementById("result").style.display = "block";
+    }
+
+    function saveToExcel() {
+      if (!window.latestRecord) return alert("Calculate first");
+
+      records.push(window.latestRecord);
+      renderTable();
+      document.getElementById("extractBtn").style.display = "block";
+    }
+
+    function renderTable() {
+      const tbody = document.querySelector("#dataTable tbody");
+      tbody.innerHTML = "";
+
+      records.forEach(r => {
+        tbody.innerHTML += `<tr><td>${r.name}</td><td>${r.salary.toFixed(2)}</td><td>${r.increase.toFixed(2)}</td><td>${r.newSalary.toFixed(2)}</td></tr>`;
+      });
+
+      document.getElementById("dataTable").style.display = "table";
+    }
+
+    function showEmailForm() {
+      document.getElementById("emailBox").style.display = "block";
+    }
+
+    function generateCSV() {
+      let csv = "Name,Old Salary,Increase,New Salary\n";
+      records.forEach(r => {
+        csv += `${r.name},${r.salary},${r.increase},${r.newSalary}\n`;
+      });
+      return csv;
+    }
+
+    function sendEmailWithCSV() {
+      const senderName = document.getElementById("senderName").value.trim();
+      const senderEmail = document.getElementById("senderEmail").value.trim();
+
+      if (!senderName || !senderEmail) {
+        alert("Enter your name and email");
+        return;
+      }
+
+      const csvContent = generateCSV();
+
+      const subject = encodeURIComponent("Wage Increase Report");
+      const body = encodeURIComponent(
+        `Hello ${senderName},\n\nAttached is the wage increase report.\n\n${csvContent}`
+      );
+
+      window.location.href = `mailto:${senderEmail}?subject=${subject}&body=${body}`;
+    }
+  </script>
+</body>
+</html>
